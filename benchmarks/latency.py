@@ -37,6 +37,8 @@ FILL = [
                 WHERE d.id IS NOT NULL AND j > 0)::vector
         FROM documents d, generate_series(1, {CHUNKS_PER_DOCUMENT}) j""",
     "SET maintenance_work_mem = '1GB'",
+    # Параллельной сборке индекса не хватает /dev/shm в контейнере Docker (64 МБ).
+    "SET max_parallel_maintenance_workers = 0",
     "CREATE INDEX chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops)",
     "VACUUM ANALYZE",
 ]
