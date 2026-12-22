@@ -35,7 +35,7 @@ packages = ["src/ragacl"]
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "benchmarks"]
 extend-exclude = ["migrations/script.py.mako"]
 
 [tool.ruff.lint]

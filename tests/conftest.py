@@ -18,7 +18,7 @@ from ragacl.ingest import read_folder, sync_access, sync_documents
 from ragacl.models import User
 
 ROOT = Path(__file__).parent.parent
-CORPUS = ROOT / "corpus"
+CORPUS = Path(__file__).parent / "corpus"
 TEST_DB = "ragacl_test"
 ADMIN_URL = make_url(
     os.environ.get(
@@ -78,7 +78,7 @@ async def app_engine(database: None) -> AsyncIterator[AsyncEngine]:
 
 @pytest.fixture
 async def users(ingest_engine: AsyncEngine) -> dict[str, UUID]:
-    """Перед каждым тестом база приводится к содержимому папки corpus."""
+    """Перед каждым тестом база приводится к содержимому папки tests/corpus."""
     access = yaml.safe_load((CORPUS / "access.yaml").read_text(encoding="utf-8"))
     await sync_access(ingest_engine, access["users"])
     await sync_documents(ingest_engine, HashEmbedder(), read_folder(CORPUS))

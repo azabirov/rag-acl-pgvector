@@ -1,0 +1,6 @@
+# Вымышленные сотрудники и группы для демонстрации.
+users:
+  olga: [employees]
+  irina: [employees, hr]
+  sergey: [employees, finance]
+  director: [employees, hr, finance]

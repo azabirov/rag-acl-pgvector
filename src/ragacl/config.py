@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 180
 
     search_candidates: int = 40
-    rrf_k: int = 60
+    rrf_k: int = 10
+    lexical_weight: float = 0.3
     # До этого числа доступных фрагментов поиск точный, выше — через HNSW.
     exact_search_limit: int = 5000
     hnsw_ef_search: int = 100

@@ -12,6 +12,8 @@ from ragacl.embeddings import Embedder
 #
 # Reciprocal Rank Fusion складывает места, а не оценки: косинусное расстояние
 # и ts_rank измеряются в разных шкалах, и сводить их к одной ненадёжно.
+# Слова весят меньше векторов: при равных весах случайные совпадения слов вытесняли
+# верные пункты. Веса подобраны измерением, см. docs/decisions.md.
 HYBRID_SEARCH = """
     WITH semantic AS (
         SELECT id, row_number() OVER (ORDER BY distance, id) AS place
@@ -38,7 +40,7 @@ HYBRID_SEARCH = """
                semantic.place AS semantic_place,
                lexical.place AS lexical_place,
                coalesce(1.0 / (:rrf_k + semantic.place), 0)
-             + coalesce(1.0 / (:rrf_k + lexical.place), 0) AS score
+             + coalesce(CAST(:lexical_weight AS numeric) / (:rrf_k + lexical.place), 0) AS score
         FROM semantic FULL JOIN lexical USING (id)
     ),
     best AS (
@@ -95,7 +97,8 @@ class HybridRetriever:
         engine: AsyncEngine,
         embedder: Embedder,
         candidates: int = 40,
-        rrf_k: int = 60,
+        rrf_k: int = 10,
+        lexical_weight: float = 0.3,
         exact_search_limit: int = 5000,
         ef_search: int = 100,
     ) -> None:
@@ -103,6 +106,7 @@ class HybridRetriever:
         self._embedder = embedder
         self._candidates = candidates
         self._rrf_k = rrf_k
+        self._lexical_weight = lexical_weight
         self._exact_search_limit = exact_search_limit
         self._ef_search = max(ef_search, candidates)
 
@@ -126,6 +130,7 @@ class HybridRetriever:
                     "question": question,
                     "candidates": self._candidates,
                     "rrf_k": self._rrf_k,
+                    "lexical_weight": self._lexical_weight,
                     "limit": limit,
                 },
             )

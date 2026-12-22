@@ -41,15 +41,18 @@ async def test_both_strategies_agree_on_small_corpus(
     assert results[0][0].source_key == "finance/payment-limits.md"
 
 
-async def test_score_is_sum_of_reciprocal_places(
+async def test_score_is_weighted_sum_of_reciprocal_places(
     users: dict[str, UUID], app_engine: AsyncEngine
 ) -> None:
-    fragments = await HybridRetriever(app_engine, HashEmbedder(), rrf_k=60).search(
-        users["olga"], "суточные в командировке", limit=20
-    )
+    fragments = await HybridRetriever(
+        app_engine, HashEmbedder(), rrf_k=60, lexical_weight=0.5
+    ).search(users["olga"], "суточные в командировке", limit=20)
     for fragment in fragments:
-        places = [p for p in (fragment.semantic_place, fragment.lexical_place) if p]
-        assert fragment.score == pytest.approx(sum(1 / (60 + p) for p in places))
+        semantic, lexical = fragment.semantic_place, fragment.lexical_place
+        expected = (1 / (60 + semantic) if semantic else 0) + (
+            0.5 / (60 + lexical) if lexical else 0
+        )
+        assert fragment.score == pytest.approx(expected)
     assert [f.score for f in fragments] == sorted((f.score for f in fragments), reverse=True)
     assert any(f.semantic_place and f.lexical_place for f in fragments)
 
@@ -94,6 +97,7 @@ async def test_wide_access_uses_hnsw_under_rls(
         "question": "отпуск",
         "candidates": 10,
         "rrf_k": 60,
+        "lexical_weight": 0.3,
         "limit": 5,
     }
     plans = []

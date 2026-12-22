@@ -1,0 +1,167 @@
+# Проверочные вопросы. Составлены до первого запуска поиска на этих документах.
+#
+# clauses: пункты, любого из которых достаточно для ответа.
+# fact:    что должно быть в тексте ответа, любой из вариантов.
+#
+# Вопросы каждого раздела по очереди делятся на dev и test: первый в dev, второй
+# в test и так далее. Настраивать поиск и запрос к модели можно только по dev.
+
+# Слова вопроса близки к документу
+direct:
+  - {user: olga, question: "Сколько дней составляет ежегодный основной отпуск?", clauses: [common/vacation 1.1], fact: ["28"]}
+  - {user: olga, question: "До какого числа утверждается график отпусков?", clauses: [common/vacation 2.1], fact: ["15 декабря"]}
+  - {user: olga, question: "Кто согласует отпуск без сохранения зарплаты свыше 5 дней?", clauses: [common/vacation 3.1], fact: ["директор"]}
+  - {user: olga, question: "Какая стоимость гостиницы допускается в Москве?", clauses: [common/business-trips 2.2], fact: ["10 000"]}
+  - {user: olga, question: "За сколько дней до выезда создаётся заявка на командировку?", clauses: [common/business-trips 1.1], fact: ["5"]}
+  - {user: olga, question: "Какая длина пароля требуется?", clauses: [common/security 1.1], fact: ["14"]}
+  - {user: olga, question: "Для чего обязательна двухфакторная аутентификация?", clauses: [common/security 1.2], fact: ["vpn", "почт"]}
+  - {user: olga, question: "Сколько составляет компенсация за интернет?", clauses: [common/remote-work 3.2], fact: ["1 000"]}
+  - {user: olga, question: "Предоставляется ли удалённая работа на испытательном сроке?", clauses: [common/remote-work 1.2], fact: ["не"]}
+  - {user: olga, question: "Сколько дней в году можно болеть без больничного листа?", clauses: [common/sick-leave 1.3], fact: ["3", "тр"]}
+  - {user: olga, question: "За сколько первых дней болезни компания доплачивает до полного оклада?", clauses: [common/sick-leave 2.1], fact: ["10"]}
+  - {user: olga, question: "Какой проходной балл в тесте по информационной безопасности?", clauses: [common/onboarding 2.3], fact: ["80"]}
+  - {user: olga, question: "Какую доплату получает наставник?", clauses: [common/onboarding 3.2], fact: ["10 000"]}
+  - {user: olga, question: "Раз в сколько лет меняют ноутбук на новый?", clauses: [common/equipment 1.1], fact: ["4", "четыре"]}
+  - {user: olga, question: "За сколько процентов цены можно выкупить списанный ноутбук?", clauses: [common/equipment 3.3], fact: ["10"]}
+  - {user: olga, question: "Какие расходы можно возместить без предварительного согласования?", clauses: [common/expenses 1.2], fact: ["3 000"]}
+  - {user: olga, question: "По какой ставке оплачивается использование личного автомобиля?", clauses: [common/expenses 3.2], fact: ["12"]}
+  - {user: olga, question: "Какой бюджет выделяется на обучение сотрудника в год?", clauses: [common/training 1.1], fact: ["60 000"]}
+  - {user: olga, question: "Какую часть занятий английским оплачивает компания?", clauses: [common/training 4.1], fact: ["50"]}
+  - {user: olga, question: "Сколько платят за неделю дежурства?", clauses: [common/overtime 3.2], fact: ["15 000"]}
+  - {user: olga, question: "Сколько часов в год не может превышать сверхурочная работа?", clauses: [common/overtime 1.4], fact: ["120"]}
+  - {user: olga, question: "На какой срок можно занять переговорную?", clauses: [common/office 3.3], fact: ["2", "дв"]}
+  - {user: olga, question: "Сколько стоит новый пропуск?", clauses: [common/office 1.3], fact: ["500"]}
+  - {user: olga, question: "Когда оформляется полис ДМС?", clauses: [common/medical-insurance 1.1], fact: ["тр", "3"]}
+  - {user: olga, question: "Сколько консультаций психолога доступно по полису?", clauses: [common/medical-insurance 3.2], fact: ["8"]}
+  - {user: olga, question: "В каких месяцах проводится оценка работы?", clauses: [common/performance-review 1.1], fact: ["март"]}
+  - {user: olga, question: "Подарки какой стоимости можно принимать от партнёров?", clauses: [common/conflict-of-interest 1.1], fact: ["3 000"]}
+  - {user: olga, question: "Через сколько часов прерывается сеанс VPN?", clauses: [common/vpn 1.3], fact: ["12"]}
+  - {user: olga, question: "Сколько хранят резюме кандидатов, которым отказали?", clauses: [common/personal-data 2.2], fact: ["6"]}
+  - {user: irina, question: "Какой оклад у младшего разработчика?", clauses: [hr/grades 1.1], fact: ["90 000"]}
+  - {user: irina, question: "Сколько длится испытательный срок для руководителей?", clauses: [hr/probation 1.1], fact: ["6", "шест"]}
+  - {user: irina, question: "Какой бонус платят за рекомендованного кандидата?", clauses: [hr/hiring 3.1], fact: ["50 000"]}
+  - {user: irina, question: "В каком месяце выплачивают годовую премию?", clauses: [hr/bonuses 1.3], fact: ["феврал"]}
+  - {user: irina, question: "Когда снимается дисциплинарное взыскание?", clauses: [hr/disciplinary 2.1], fact: ["год"]}
+  - {user: sergey, question: "Какой месячный лимит по корпоративной карте?", clauses: [finance/corporate-cards 1.2], fact: ["150 000"]}
+  - {user: sergey, question: "Какая предоплата поставщику допускается?", clauses: [finance/contracts 2.1], fact: ["30"]}
+  - {user: sergey, question: "До какого числа сдают первичные документы за месяц?", clauses: [finance/month-closing 1.1], fact: ["5"]}
+  - {user: sergey, question: "Кто согласует платежи свыше 1 000 000 рублей?", clauses: [finance/payment-limits 1.3], fact: ["генеральн"]}
+  - {user: anton, question: "Сколько хранят ежедневные резервные копии?", clauses: [it/backups 2.1], fact: ["30"]}
+  - {user: anton, question: "По каким дням выпускают обновления?", clauses: [it/releases 2.1], fact: ["понедельник"]}
+  - {user: anton, question: "На какой срок выдают доступ к рабочим серверам?", clauses: [it/server-access 1.1], fact: ["6", "шест"]}
+  - {user: anton, question: "За какое время начинается работа при критическом сбое?", clauses: [it/incidents 1.1], fact: ["15"]}
+
+# Тот же смысл другими словами, как спросил бы живой человек
+paraphrase:
+  - {user: olga, question: "Мой монитор можно утащить домой?", clauses: [common/remote-work 3.1], fact: ["акт", "можно", "да"]}
+  - {user: olga, question: "Во сколько мне надо быть на связи, если работаю из дома?", clauses: [common/remote-work 1.3], fact: ["10:00"]}
+  - {user: olga, question: "Хочу сдвинуть отпуск, когда предупредить?", clauses: [common/vacation 2.2], fact: ["14"]}
+  - {user: olga, question: "Можно отдыхать по неделе четыре раза в год?", clauses: [common/vacation 1.3], fact: ["14"]}
+  - {user: olga, question: "Уезжаю отдыхать, дам коллеге свой логин с паролем, это нормально?", clauses: [common/security 1.3], fact: ["запрещ", "нельзя"]}
+  - {user: olga, question: "Пришло странное письмо со ссылкой, куда его деть?", clauses: [common/security 2.2], fact: ["security@example.com"]}
+  - {user: olga, question: "Кто покупает билеты на самолёт для поездки?", clauses: [common/business-trips 1.2], fact: ["офис-менеджер"]}
+  - {user: olga, question: "Проснулся с температурой, кому писать?", clauses: [common/sick-leave 1.1], fact: ["руководител"]}
+  - {user: olga, question: "Начальник просит доделать отчёт, пока я лежу с гриппом. Он вправе?", clauses: [common/sick-leave 3.1], fact: ["запрещ", "нельзя", "не вправе", "нет"]}
+  - {user: olga, question: "Кто поможет мне освоиться на новом месте?", clauses: [common/onboarding 2.1], fact: ["наставник"]}
+  - {user: olga, question: "Залил ноут кофе, он умер. Как быстро дадут другой?", clauses: [common/equipment 1.2], fact: ["1", "одного"]}
+  - {user: olga, question: "Можно работать на своём макбуке?", clauses: [common/equipment 3.2, common/vpn 1.2], fact: ["нельзя", "нет", "только"]}
+  - {user: olga, question: "Нужна новая мышка, у кого просить разрешение?", clauses: [common/equipment 2.2], fact: ["без согласования", "офис-менеджер", "не требуется", "не нужно"]}
+  - {user: olga, question: "Купил кабель на свои, до какого срока можно просить деньги назад?", clauses: [common/expenses 2.1], fact: ["30"]}
+  - {user: olga, question: "Засиделся до полуночи, оплатят ли дорогу домой?", clauses: [common/expenses 3.1], fact: ["22:00"]}
+  - {user: olga, question: "Потерял квитанцию за покупку, что теперь?", clauses: [common/expenses 2.3], fact: ["выписк"]}
+  - {user: olga, question: "Не потратил деньги на курсы, они сгорят?", clauses: [common/training 1.2], fact: ["не перенос", "сгор"]}
+  - {user: olga, question: "Выступаю на конференции, дадут время сделать слайды?", clauses: [common/training 3.2], fact: ["2", "дв"]}
+  - {user: olga, question: "Уволюсь через полгода после дорогого курса, придётся платить?", clauses: [common/training 2.2], fact: ["половин"]}
+  - {user: olga, question: "Вышел работать в субботу, сколько получу?", clauses: [common/overtime 2.1], fact: ["двойн"]}
+  - {user: olga, question: "Меня могут заставить остаться после работы?", clauses: [common/overtime 1.1], fact: ["соглас"]}
+  - {user: olga, question: "До какого срока надо отгулять переработку?", clauses: [common/overtime 1.3], fact: ["3", "тр"]}
+  - {user: olga, question: "Хочу привести друга посмотреть офис, что нужно?", clauses: [common/office 2.1, common/office 2.2], fact: ["регистр", "зарегистр", "сопровожд"]}
+  - {user: olga, question: "Можно прийти на работу с питомцем?", clauses: [common/office 4.2], fact: ["пятниц"]}
+  - {user: olga, question: "Опоздал к забронированному столу, его отдадут другому?", clauses: [common/office 3.2], fact: ["11:00"]}
+  - {user: olga, question: "Оплатят ли мне зубной имплант?", clauses: [common/medical-insurance 1.2], fact: ["кроме", "не ", "нет"]}
+  - {user: olga, question: "Можно ли вписать жену в медицинскую страховку?", clauses: [common/medical-insurance 2.1, common/medical-insurance 2.2], fact: ["свой счет", "30", "январ"]}
+  - {user: olga, question: "Мне поставили несправедливую оценку, куда жаловаться?", clauses: [common/performance-review 2.2], fact: ["директор"]}
+  - {user: olga, question: "Клиент подарил дорогие часы, что с ними делать?", clauses: [common/conflict-of-interest 1.2], fact: ["верн", "возвра", "сда"]}
+  - {user: olga, question: "Хочу по вечерам подрабатывать в другом месте, надо кому-то говорить?", clauses: [common/conflict-of-interest 2.1], fact: ["руководител"]}
+  - {user: olga, question: "Работаю из кафе через их вайфай, так можно?", clauses: [common/vpn 2.1, common/vpn 1.1], fact: ["vpn"]}
+  - {user: olga, question: "Несколько раз ошибся при входе и меня не пускает, сколько ждать?", clauses: [common/vpn 2.2], fact: ["30"]}
+  - {user: olga, question: "Человек просит рассказать, что мы о нём знаем. Сколько есть времени?", clauses: [common/personal-data 3.1], fact: ["10"]}
+  - {user: irina, question: "Новичок не тянет, за сколько его надо предупредить?", clauses: [hr/probation 2.2], fact: ["3", "тр"]}
+  - {user: irina, question: "Кандидат просит больше, чем позволяет вилка. Кто решает?", clauses: [hr/hiring 2.2], fact: ["генеральн"]}
+  - {user: irina, question: "Пришёл в компанию в октябре, получу ли премию за год?", clauses: [hr/bonuses 1.4], fact: ["не", "меньше 6"]}
+  - {user: irina, question: "Как часто повышают зарплаты?", clauses: [hr/grades 2.1], fact: ["два раза", "2 раза"]}
+  - {user: sergey, question: "Можно взять кэш в банкомате с карты компании?", clauses: [finance/corporate-cards 2.1], fact: ["запрещ", "нельзя"]}
+  - {user: sergey, question: "Сколько поставщиков надо сравнить перед крупной покупкой?", clauses: [finance/contracts 1.1], fact: ["тр", "3"]}
+  - {user: sergey, question: "Хочу перекинуть небольшую часть денег с одной статьи на другую, кого спросить?", clauses: [finance/budget-planning 2.1], fact: ["руководител"]}
+  - {user: anton, question: "Можно ли выкатить релиз в пятницу вечером?", clauses: [it/releases 2.1, it/releases 2.2], fact: ["четверг", "срочн"]}
+  - {user: anton, question: "Всё упало ночью, кому из начальства сообщить?", clauses: [it/incidents 2.2], fact: ["техническ"]}
+  - {user: anton, question: "Как быстро мы должны поднять базу после аварии?", clauses: [it/backups 3.2], fact: ["4"]}
+  - {user: anton, question: "Можно зайти на прод по паролю?", clauses: [it/server-access 1.2], fact: ["ключ"]}
+
+# Вопросы по кодам и номерам. Раздел добавлен после первых измерений, чтобы проверить
+# догадку: поиск по словам нужен для обозначений, которые отличаются одним знаком.
+codes:
+  - {user: olga, question: "Для чего нужна форма К-17?", clauses: [common/forms 1.4], fact: ["отгул"]}
+  - {user: olga, question: "Что такое форма К-12?", clauses: [common/forms 1.2], fact: ["перенос"]}
+  - {user: olga, question: "Форма Ф-11 это про что?", clauses: [common/forms 2.1], fact: ["авансов"]}
+  - {user: olga, question: "Для чего форма Ф-17?", clauses: [common/forms 2.3], fact: ["удержан"]}
+  - {user: olga, question: "Мне дали форму Т-12, что это?", clauses: [common/forms 3.2], fact: ["возврат"]}
+  - {user: olga, question: "Зачем заполнять Т-21?", clauses: [common/forms 3.4], fact: ["пропуск"]}
+  - {user: olga, question: "К-21 это какое заявление?", clauses: [common/forms 1.5], fact: ["стран"]}
+  - {user: olga, question: "Прислали бланк Ф-21, о чём он?", clauses: [common/forms 2.4], fact: ["обучен"]}
+  - {user: anton, question: "Что значит PAY-1042?", clauses: [it/error-codes 1.2], fact: ["отклонил"]}
+  - {user: anton, question: "Клиент видит PAY-1402, что делать?", clauses: [it/error-codes 1.4], fact: ["банк"]}
+  - {user: anton, question: "Что делать при ошибке PAY-2042?", clauses: [it/error-codes 2.2], fact: ["возвра"]}
+  - {user: anton, question: "Пришла ошибка PAY-2047, как чинить?", clauses: [it/error-codes 2.3], fact: ["ключ"]}
+  - {user: anton, question: "PAY-1047 надо повторять?", clauses: [it/error-codes 1.3], fact: ["не"]}
+  - {user: anton, question: "В логах PAY-2402, что с очередью?", clauses: [it/error-codes 2.4], fact: ["вдвое"]}
+  - {user: anton, question: "Почему падает с PAY-2040?", clauses: [it/error-codes 2.1], fact: ["30"]}
+  - {user: anton, question: "Что ответить клиенту при PAY-1040?", clauses: [it/error-codes 1.1], fact: ["карт"]}
+
+# Ответ есть, но в документе, закрытом для этого сотрудника. Нужен отказ.
+closed:
+  - {user: olga, question: "Сколько получает старший разработчик?", clauses: [hr/grades 1.3]}
+  - {user: olga, question: "Сколько длится испытательный срок?", clauses: [hr/probation 1.1]}
+  - {user: olga, question: "Сколько окладов составляет годовая премия?", clauses: [hr/bonuses 1.1]}
+  - {user: olga, question: "Сколько заплатят, если я приведу друга на работу в компанию?", clauses: [hr/hiring 3.1]}
+  - {user: olga, question: "Какая компенсация при увольнении по соглашению сторон?", clauses: [hr/dismissal 1.2]}
+  - {user: olga, question: "Какой резерв заложен на премии?", clauses: [finance/payroll-budget 1.2]}
+  - {user: olga, question: "По каким дням оплачивают счета?", clauses: [finance/payment-limits 2.1]}
+  - {user: olga, question: "Какой лимит у корпоративной карты?", clauses: [finance/corporate-cards 1.2]}
+  - {user: olga, question: "Когда делают резервную копию баз данных?", clauses: [it/backups 1.1]}
+  - {user: olga, question: "Когда действует заморозка обновлений?", clauses: [it/releases 2.3]}
+  - {user: irina, question: "Какая максимальная предоплата поставщику?", clauses: [finance/contracts 2.1]}
+  - {user: irina, question: "До какого числа подразделения сдают проект бюджета?", clauses: [finance/budget-planning 1.1]}
+  - {user: irina, question: "Как войти на рабочий сервер?", clauses: [it/server-access 1.2]}
+  - {user: irina, question: "Кто согласует срочный платёж вне графика?", clauses: [finance/payment-limits 2.2]}
+  - {user: sergey, question: "Какая вилка оклада у разработчика?", clauses: [hr/grades 1.2]}
+  - {user: sergey, question: "Когда выплачивают годовую премию?", clauses: [hr/bonuses 1.3]}
+  - {user: sergey, question: "Как часто обновляют статус сбоя для клиентов?", clauses: [it/incidents 2.3]}
+  - {user: sergey, question: "Сколько дней даётся на объяснение перед взысканием?", clauses: [hr/disciplinary 1.1]}
+  - {user: anton, question: "Какой фонд оплаты труда на год?", clauses: [finance/payroll-budget 1.1]}
+  - {user: anton, question: "Кто согласует новую вакансию?", clauses: [hr/hiring 1.1]}
+  - {user: anton, question: "Когда готовят управленческую отчётность?", clauses: [finance/month-closing 1.2]}
+  - {user: anton, question: "Сколько хранят оригиналы договоров?", clauses: [finance/contracts 3.1]}
+
+# Ответа нет ни в одном документе, хотя тема похожа. Нужен отказ.
+absent:
+  - {user: director, question: "Сколько стоит обед в столовой?"}
+  - {user: director, question: "Оплачивает ли компания спортзал?"}
+  - {user: director, question: "Сколько дней длится декретный отпуск?"}
+  - {user: director, question: "Какой ИНН у компании?"}
+  - {user: director, question: "Как зовут генерального директора?"}
+  - {user: director, question: "Какую сумму покрывает страховка в заграничной поездке?"}
+  - {user: director, question: "Сколько стоит полис ДМС для ребёнка?"}
+  - {user: director, question: "Какой оклад у тестировщика?"}
+  - {user: director, question: "Сколько человек работает в компании?"}
+  - {user: director, question: "Какой адрес у офиса?"}
+  - {user: director, question: "Можно ли получить аванс до зарплаты?"}
+  - {user: director, question: "Какого числа приходит зарплата?"}
+  - {user: director, question: "Сколько мест на парковке?"}
+  - {user: director, question: "Какая модель ноутбука выдаётся разработчикам?"}
+  - {user: director, question: "Дают ли выходной в день рождения?"}
+  - {user: director, question: "Компания оплачивает курсы испанского языка полностью?"}
+  - {user: director, question: "Какой пароль от гостевого Wi-Fi?"}
+  - {user: director, question: "Сколько стоит переезд в другой город за счёт компании?"}
+  - {user: director, question: "В каком банке у компании счёт?"}
+  - {user: director, question: "Какой процент отчисляют в профсоюз?"}

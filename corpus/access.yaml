@@ -3,4 +3,5 @@ users:
   olga: [employees]
   irina: [employees, hr]
   sergey: [employees, finance]
-  director: [employees, hr, finance]
+  anton: [employees, it]
+  director: [employees, hr, finance, it]

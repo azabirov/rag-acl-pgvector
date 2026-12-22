@@ -117,6 +117,7 @@ def create_app(
                     embedder or build_embedder(config, vectors),
                     config.search_candidates,
                     config.rrf_k,
+                    config.lexical_weight,
                     config.exact_search_limit,
                     config.hnsw_ef_search,
                 )
