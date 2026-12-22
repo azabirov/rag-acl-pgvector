@@ -1,0 +1,77 @@
+# Пароли ниже только для локального запуска: порты открыты лишь на 127.0.0.1.
+name: rag-acl
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ragacl
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h: во время инициализации сервер слушает только сокет
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ragacl"]
+      interval: 3s
+      retries: 30
+
+  ollama:
+    image: ollama/ollama
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      retries: 30
+
+  models:
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
+    # Скачанные модели не проверяются через интернет: повторный запуск работает без сети.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        for model in "$$EMBEDDING_MODEL" "$$LLM_MODEL"; do
+          ollama show "$$model" >/dev/null 2>&1 || ollama pull "$$model"
+        done
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  # Миграции и загрузка документов. У API этих прав нет.
+  setup:
+    build: .
+    command: sh -c "alembic upgrade head && ragacl ingest corpus"
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/ragacl
+      INGEST_DATABASE_URL: postgresql+asyncpg://ragacl_ingest:ragacl_ingest@db:5432/ragacl
+      EMBEDDING_BASE_URL: http://ollama:11434/v1
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      JWT_SECRET: ${JWT_SECRET:?скопируйте .env.example в .env и задайте JWT_SECRET}
+    volumes: ["./corpus:/app/corpus:ro"]
+    depends_on:
+      db: { condition: service_healthy }
+      models: { condition: service_completed_successfully }
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ragacl_app:ragacl_app@db:5432/ragacl
+      JWT_SECRET: ${JWT_SECRET:?скопируйте .env.example в .env и задайте JWT_SECRET}
+      EMBEDDING_BASE_URL: http://ollama:11434/v1
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-none}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+volumes:
+  db:
+  ollama:
