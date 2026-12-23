@@ -39,8 +39,10 @@ class Settings(BaseSettings):
     hnsw_ef_search: int = 100
     answer_fragments: int = 6
 
-    # Куда страница для показа (ragacl.demo) передаёт вопросы.
+    # Для клиентов API: страницы для показа (ragacl.demo) и MCP-сервера.
     api_url: str = "http://localhost:8000"
+    # От чьего имени работает MCP-сервер.
+    ragacl_token: SecretStr | None = None
 
     def require(self, name: str) -> str:
         value = getattr(self, name)

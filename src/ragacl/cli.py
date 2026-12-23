@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Coroutine
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -60,7 +61,9 @@ def ingest(folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)]
 
 
 @app.command()
-def token(login: str) -> None:
+def token(
+    login: str, hours: Annotated[int, typer.Option(min=1, help="Срок действия в часах")] = 8
+) -> None:
     """Выдать токен для локальной проверки."""
 
     async def run() -> None:
@@ -76,7 +79,7 @@ def token(login: str) -> None:
             await engine.dispose()
         if user_id is None:
             raise RuntimeError(f"Нет активного пользователя {login}")
-        typer.echo(tokens.issue(user_id))
+        typer.echo(tokens.issue(user_id, timedelta(hours=hours)))
 
     _run(run())
 
@@ -99,6 +102,22 @@ def audit(
             typer.echo(format_entry(entry))
 
     _run(run())
+
+
+@app.command()
+def mcp() -> None:
+    """Запустить MCP-сервер для ИИ-помощника. Токен сотрудника берётся из RAGACL_TOKEN."""
+    try:
+        from ragacl.mcp_server import create_server
+    except ModuleNotFoundError as error:
+        typer.secho("Установите дополнение: uv sync --extra mcp", fg="red", err=True)
+        raise typer.Exit(1) from error
+    try:
+        server = create_server()
+    except RuntimeError as error:
+        typer.secho(f"Ошибка: {error}", fg="red", err=True)
+        raise typer.Exit(1) from error
+    server.run()
 
 
 def format_entry(entry: Entry) -> str:
