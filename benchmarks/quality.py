@@ -108,7 +108,7 @@ class StoredEmbedder:
 
 
 def clause_id(fragment: Fragment) -> str:
-    return f"{fragment.source_key.removesuffix('.md')} {fragment.clause}"
+    return f"{fragment.source_key.rpartition('.')[0]} {fragment.clause}"
 
 
 def by_words(fragments: list[Fragment]) -> list[Fragment]:
