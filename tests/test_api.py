@@ -160,7 +160,13 @@ async def test_model_failure_is_503_without_details(
 
 
 @pytest.mark.parametrize(
-    "body", [{"question": "  "}, {"question": "а" * 1001}, {"question": "отпуск", "limit": 0}]
+    "body",
+    [
+        {"question": "  "},
+        {"question": "а" * 1001},
+        {"question": "отпуск", "limit": 0},
+        {"question": "отпуск\0"},
+    ],
 )
 async def test_bad_input_is_422(
     body: dict[str, Any], api: httpx.AsyncClient, users: dict[str, UUID]

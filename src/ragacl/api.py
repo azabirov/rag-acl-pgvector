@@ -22,7 +22,11 @@ from ragacl.retrieval import Fragment, HybridRetriever
 
 logger = logging.getLogger("ragacl")
 
-Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+# Нулевой символ PostgreSQL в тексте не хранит, и без проверки запрос падал бы с ошибкой 500.
+Question = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=3, max_length=1000, pattern=r"^[^\x00]*$"),
+]
 
 
 class SearchRequest(BaseModel):
