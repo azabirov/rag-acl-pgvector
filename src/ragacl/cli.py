@@ -8,6 +8,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from ragacl.audit import Entry, read_log
 from ragacl.auth import TokenService
 from ragacl.config import Settings
 from ragacl.embeddings import EmbeddingError, build_embedder, embedding_client
@@ -77,6 +78,35 @@ def token(login: str) -> None:
         typer.echo(tokens.issue(user_id))
 
     _run(run())
+
+
+@app.command()
+def audit(
+    login: Annotated[str | None, typer.Option(help="Только этот сотрудник")] = None,
+    source: Annotated[str | None, typer.Option(help="Только обращения к этому документу")] = None,
+    limit: Annotated[int, typer.Option(min=1)] = 50,
+) -> None:
+    """Показать журнал доступа. Подключается от имени администратора базы."""
+
+    async def run() -> None:
+        engine = create_async_engine(Settings().require("migration_database_url"))
+        try:
+            entries = await read_log(engine, login, source, limit)
+        finally:
+            await engine.dispose()
+        for entry in entries:
+            typer.echo(format_entry(entry))
+
+    _run(run())
+
+
+def format_entry(entry: Entry) -> str:
+    # Вопрос написал пользователь: управляющие символы из него могли бы
+    # переписать вывод в терминале администратора.
+    question = "".join(char if char.isprintable() else " " for char in entry.question)
+    sources = ", ".join(entry.sources) or "ничего не показано"
+    time = entry.created_at.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    return f"{time}  {entry.login}  {entry.action}  «{question}» → {sources}"
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 """Журнал доступа: кто что спросил и какие документы получил."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -15,6 +17,18 @@ APPEND = text(
     """
     INSERT INTO access_log (action, question, sources)
     VALUES (:action, :question, CAST(:sources AS text[]))
+    """
+)
+READ = text(
+    """
+    SELECT l.created_at, coalesce(u.login, l.user_id::text) AS login,
+           l.action, l.question, l.sources
+    FROM access_log l
+    LEFT JOIN users u ON u.id = l.user_id
+    WHERE (CAST(:login AS text) IS NULL OR u.login = :login)
+      AND (CAST(:source AS text) IS NULL OR :source = ANY (l.sources))
+    ORDER BY l.id DESC
+    LIMIT :limit
     """
 )
 
@@ -32,3 +46,21 @@ async def record(
         await connection.execute(
             APPEND, {"action": action, "question": question, "sources": sources}
         )
+
+
+@dataclass(frozen=True, slots=True)
+class Entry:
+    created_at: datetime
+    login: str
+    action: str
+    question: str
+    sources: list[str]
+
+
+async def read_log(
+    engine: AsyncEngine, login: str | None = None, source: str | None = None, limit: int = 50
+) -> list[Entry]:
+    """Последние записи, новые сверху. Нужны права администратора базы: у API их нет."""
+    async with engine.connect() as connection:
+        rows = await connection.execute(READ, {"login": login, "source": source, "limit": limit})
+        return [Entry(**row) for row in rows.mappings()]
