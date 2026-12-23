@@ -12,7 +12,8 @@ from pathlib import Path
 
 from ragacl.readers.docx import read_docx
 from ragacl.readers.errors import DocumentError
+from ragacl.readers.pdf import read_pdf
 
-READERS: dict[str, Callable[[Path], str]] = {".docx": read_docx}
+READERS: dict[str, Callable[[Path], str]] = {".docx": read_docx, ".pdf": read_pdf}
 
 __all__ = ["READERS", "DocumentError"]
