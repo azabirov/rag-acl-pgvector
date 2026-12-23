@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     hnsw_ef_search: int = 100
     answer_fragments: int = 6
 
+    # Куда страница для показа (ragacl.demo) передаёт вопросы.
+    api_url: str = "http://localhost:8000"
+
     def require(self, name: str) -> str:
         value = getattr(self, name)
         if isinstance(value, SecretStr):
