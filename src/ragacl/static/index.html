@@ -1,1 +1,55 @@
-<!doctype html><title>x</title>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Один вопрос, разные права</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Один вопрос, разные права</h1>
+    <p>Поиск отвечает только по документам, которые сотруднику разрешено читать.
+      Выберите, кто спрашивает, и сравните ответы.</p>
+  </header>
+
+  <main>
+    <section class="desk" aria-label="Вопрос и ответы">
+      <form id="form">
+        <fieldset id="people">
+          <legend>Кто спрашивает</legend>
+          <div class="people"></div>
+        </fieldset>
+        <label for="question">Вопрос</label>
+        <div class="ask">
+          <textarea id="question" rows="1" minlength="3" maxlength="1000" required
+            placeholder="Например: сколько дней длится отпуск?"></textarea>
+          <button type="submit">Спросить</button>
+        </div>
+      </form>
+
+      <div id="examples" class="examples">
+        <h2>С чего начать</h2>
+        <ul></ul>
+      </div>
+
+      <div id="results" aria-live="polite"></div>
+    </section>
+
+    <aside aria-labelledby="shelf-title">
+      <h2 id="shelf-title">Документы</h2>
+      <p id="shelf-count" role="status"></p>
+      <div id="shelf"></div>
+    </aside>
+  </main>
+
+  <svg hidden>
+    <symbol id="lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+      stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="7" width="10" height="6.5" rx="1.5"/><path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2"/>
+    </symbol>
+  </svg>
+</body>
+</html>
