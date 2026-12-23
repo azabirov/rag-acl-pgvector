@@ -5,7 +5,7 @@
 """
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -61,7 +61,10 @@ def read_file(source_key: str, path: Path) -> SourceDocument:
         raise DocumentError(f"{source_key}: {error}") from error
     if not body.strip():
         raise DocumentError(f"{source_key}: в файле нет текста")
-    return _build(source_key, card.read_text(encoding="utf-8"), body)
+    source = _build(source_key, card.read_text(encoding="utf-8"), body)
+    # Название в начале файла уже есть в карточке. Отдельным фрагментом оно мешало бы поиску.
+    first, _, rest = source.body.partition("\n")
+    return replace(source, body=rest) if first.casefold() == source.title.casefold() else source
 
 
 def _build(source_key: str, header: str, body: str) -> SourceDocument:
