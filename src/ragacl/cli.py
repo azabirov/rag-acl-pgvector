@@ -12,8 +12,9 @@ from ragacl.audit import Entry, read_log
 from ragacl.auth import TokenService
 from ragacl.config import Settings
 from ragacl.embeddings import EmbeddingError, build_embedder, embedding_client
-from ragacl.ingest import DocumentError, read_folder, sync_access, sync_documents
+from ragacl.ingest import read_folder, sync_access, sync_documents
 from ragacl.models import User
+from ragacl.readers import DocumentError
 
 app = typer.Typer(no_args_is_help=True, help="Загрузка документов и служебные команды.")
 
@@ -32,7 +33,7 @@ def _engine(settings: Settings) -> AsyncEngine:
 
 @app.command()
 def ingest(folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)]) -> None:
-    """Синхронизировать папку: пользователей из access.yaml и документы .md.
+    """Синхронизировать папку: пользователей из access.yaml и документы.
 
     Документы, которых больше нет в папке, удаляются из базы.
     """

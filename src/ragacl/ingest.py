@@ -8,6 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 import yaml
@@ -17,10 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from ragacl.chunking import split_document
 from ragacl.embeddings import Embedder
 from ragacl.models import Chunk, Document, DocumentGroup, Group, User, UserGroup
-
-
-class DocumentError(ValueError):
-    pass
+from ragacl.readers import READERS, DocumentError
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,13 +43,31 @@ class SyncReport:
     changed_access: list[str] = field(default_factory=list)
 
 
-def parse_document(source_key: str, raw: str) -> SourceDocument:
-    """Документ без явного списка групп не загружается: доступ закрыт по умолчанию."""
+def parse_markdown(source_key: str, raw: str) -> SourceDocument:
     parts = raw.replace("\r\n", "\n").split("---\n", 2)
     if len(parts) != 3 or parts[0].strip():
         raise DocumentError(f"{source_key}: в начале файла нужен блок с title и access")
+    return _build(source_key, parts[1], parts[2])
+
+
+def read_file(source_key: str, path: Path) -> SourceDocument:
+    """Название и доступ для Word и PDF лежат рядом: «отпуск.docx» и «отпуск.docx.yaml»."""
+    card = path.with_name(path.name + ".yaml")
+    if not card.exists():
+        raise DocumentError(f"{source_key}: рядом нужен файл {card.name} с title и access")
     try:
-        meta = yaml.safe_load(parts[1])
+        body = READERS[path.suffix.lower()](path)
+    except DocumentError as error:
+        raise DocumentError(f"{source_key}: {error}") from error
+    if not body.strip():
+        raise DocumentError(f"{source_key}: в файле нет текста")
+    return _build(source_key, card.read_text(encoding="utf-8"), body)
+
+
+def _build(source_key: str, header: str, body: str) -> SourceDocument:
+    """Документ без явного списка групп не загружается: доступ закрыт по умолчанию."""
+    try:
+        meta: Any = yaml.safe_load(header)
     except yaml.YAMLError as error:
         raise DocumentError(f"{source_key}: ошибка в заголовке: {error}") from error
     if not isinstance(meta, dict) or not isinstance(meta.get("title"), str):
@@ -59,17 +75,21 @@ def parse_document(source_key: str, raw: str) -> SourceDocument:
     access = meta.get("access")
     if not isinstance(access, list) or not access or not all(isinstance(g, str) for g in access):
         raise DocumentError(f"{source_key}: access должен быть непустым списком групп")
-    return SourceDocument(source_key, meta["title"], frozenset(access), parts[2].strip())
+    return SourceDocument(source_key, meta["title"], frozenset(access), body.strip())
 
 
 def read_folder(folder: Path) -> list[SourceDocument]:
-    documents = [
-        parse_document(path.relative_to(folder).as_posix(), path.read_text(encoding="utf-8"))
-        for path in sorted(folder.rglob("*.md"))
-    ]
+    documents = []
+    for path in sorted(folder.rglob("*")):
+        source_key = path.relative_to(folder).as_posix()
+        if path.suffix.lower() == ".md":
+            documents.append(parse_markdown(source_key, path.read_text(encoding="utf-8")))
+        # «~$имя.docx» Word создаёт, пока файл открыт.
+        elif path.suffix.lower() in READERS and not path.name.startswith("~$"):
+            documents.append(read_file(source_key, path))
     if not documents:
         # Иначе опечатка в пути удалила бы все документы из базы.
-        raise DocumentError(f"В папке {folder} нет файлов .md")
+        raise DocumentError(f"В папке {folder} нет файлов {', '.join(['.md', *READERS])}")
     return documents
 
 

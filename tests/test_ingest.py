@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from conftest import CORPUS
 from ragacl.embeddings import EmbeddingError, HashEmbedder
-from ragacl.ingest import DocumentError, parse_document, read_folder, sync_documents
+from ragacl.ingest import parse_markdown, read_folder, sync_documents
 from ragacl.models import Chunk, Document
+from ragacl.readers import DocumentError
 from test_access import visible_sources
 
 
@@ -121,7 +122,7 @@ async def test_unknown_group_stops_before_any_change(
 )
 def test_document_without_valid_header_is_rejected(raw: str) -> None:
     with pytest.raises(DocumentError):
-        parse_document("a.md", raw)
+        parse_markdown("a.md", raw)
 
 
 def test_empty_folder_does_not_wipe_database(tmp_path: Path) -> None:
