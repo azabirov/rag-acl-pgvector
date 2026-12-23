@@ -19,7 +19,8 @@ from ragacl.models import User
 
 ROOT = Path(__file__).parent.parent
 CORPUS = Path(__file__).parent / "corpus"
-TEST_DB = "ragacl_test"
+# Своё имя базы позволяет запускать части тестов одновременно.
+TEST_DB = os.environ.get("TEST_DATABASE_NAME", "ragacl_test")
 ADMIN_URL = make_url(
     os.environ.get(
         "TEST_ADMIN_DATABASE_URL",
