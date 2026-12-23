@@ -72,6 +72,17 @@ services:
     depends_on:
       setup: { condition: service_completed_successfully }
 
+  # Страница для показа. Входа по паролю в ней нет: в настоящей системе её место займёт SSO.
+  demo:
+    build: .
+    command: uvicorn --factory ragacl.demo:create_app --host 0.0.0.0 --port 8080
+    environment:
+      INGEST_DATABASE_URL: postgresql+asyncpg://ragacl_ingest:ragacl_ingest@db:5432/ragacl
+      JWT_SECRET: ${JWT_SECRET:?скопируйте .env.example в .env и задайте JWT_SECRET}
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
+
 volumes:
   db:
   ollama:
