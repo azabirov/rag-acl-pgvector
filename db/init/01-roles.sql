@@ -3,7 +3,7 @@
 --   ALTER ROLE ragacl_app PASSWORD '...';
 DO $$
 BEGIN
-    -- Роль API: только читает, политики RLS на неё действуют всегда.
+    -- Роль API: читает документы и дописывает журнал, политики RLS на неё действуют всегда.
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ragacl_app') THEN
         CREATE ROLE ragacl_app LOGIN PASSWORD 'ragacl_app' NOSUPERUSER NOBYPASSRLS;
     END IF;
