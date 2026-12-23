@@ -7,6 +7,8 @@ from uuid import UUID
 import httpx
 import jwt
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from conftest import url_for
@@ -128,6 +130,59 @@ async def test_closed_document_reaches_neither_prompt_nor_refusal(
         "/ask", json={"question": "Какая погода на Марсе?"}, headers=auth(users["olga"])
     )
     assert closed.json() == absent.json()
+
+
+async def log_entries(engine: AsyncEngine, count: int) -> list[tuple[Any, ...]]:
+    async with engine.connect() as connection:
+        rows = await connection.execute(
+            text(
+                "SELECT user_id, action, question, sources FROM access_log"
+                " ORDER BY id DESC LIMIT :count"
+            ),
+            {"count": count},
+        )
+        return [tuple(row) for row in reversed(rows.all())]
+
+
+async def test_search_answer_and_refusal_are_logged(
+    api: httpx.AsyncClient, llm: FakeLLM, users: dict[str, UUID], admin_engine: AsyncEngine
+) -> None:
+    question = "Какие суточные за границей?"
+    olga = auth(users["olga"])
+    found = await api.post("/search", json={"question": question, "limit": 20}, headers=olga)
+    llm.reply = {"found": False, "answer": "", "citations": []}
+    await api.post("/ask", json={"question": question}, headers=olga)
+    llm.reply = {
+        "found": True,
+        "answer": "5 000 рублей в день.",
+        "citations": [
+            {
+                "fragment": llm.fragment_number("Суточные составляют"),
+                "quote": "5 000 рублей в день за границей",
+            }
+        ],
+    }
+    await api.post("/ask", json={"question": question}, headers=olga)
+
+    shown = list(dict.fromkeys(fragment["source"] for fragment in found.json()))
+    assert await log_entries(admin_engine, 3) == [
+        (users["olga"], "search", question, shown),
+        (users["olga"], "ask", question, []),
+        (users["olga"], "ask", question, ["common/business-trips.md"]),
+    ]
+
+
+async def test_nothing_is_shown_when_log_is_unavailable(
+    api: httpx.AsyncClient, users: dict[str, UUID], admin_engine: AsyncEngine
+) -> None:
+    async with admin_engine.begin() as connection:
+        await connection.execute(text("ALTER TABLE access_log RENAME TO access_log_broken"))
+    try:
+        with pytest.raises(DBAPIError, match="access_log"):
+            await api.post("/search", json={"question": "отпуск"}, headers=auth(users["olga"]))
+    finally:
+        async with admin_engine.begin() as connection:
+            await connection.execute(text("ALTER TABLE access_log_broken RENAME TO access_log"))
 
 
 async def test_invalid_tokens_are_rejected(api: httpx.AsyncClient, users: dict[str, UUID]) -> None:

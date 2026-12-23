@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ragacl import audit
 from ragacl.answering import AnswerService
 from ragacl.auth import InvalidToken, TokenService
 from ragacl.config import Settings
@@ -164,12 +165,15 @@ def create_app(
     async def search(body: SearchRequest, deps: ServicesDep, user_id: UserDep) -> list[FragmentOut]:
         """Гибридный поиск без языковой модели."""
         fragments = await deps.retriever.search(user_id, body.question, body.limit)
+        await audit.record(deps.engine, user_id, "search", body.question, fragments)
         return [_fragment_out(fragment) for fragment in fragments]
 
     @app.post("/ask")
     async def ask(body: AskRequest, deps: ServicesDep, user_id: UserDep) -> AskResponse:
         """Ответ с цитатами или честный отказ."""
         answer = await deps.answers.answer(user_id, body.question)
+        shown = [citation.fragment for citation in answer.citations]
+        await audit.record(deps.engine, user_id, "ask", body.question, shown)
         return AskResponse(
             found=answer.found,
             answer=answer.text,
