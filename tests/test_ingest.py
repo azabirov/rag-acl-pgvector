@@ -1,14 +1,16 @@
+import shutil
 from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
 
+import docx
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from conftest import CORPUS
 from ragacl.embeddings import EmbeddingError, HashEmbedder
-from ragacl.ingest import parse_markdown, read_folder, sync_documents
+from ragacl.ingest import ingest_folder, parse_markdown, read_folder, sync_documents
 from ragacl.models import Chunk, Document
 from ragacl.readers import DocumentError
 from test_access import visible_sources
@@ -99,13 +101,93 @@ async def test_access_is_revoked_even_if_embeddings_fail(
     assert "common/security.md" in await visible_sources(app_engine, users["sergey"])
 
 
-async def test_unknown_group_stops_before_any_change(
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    return Path(shutil.copytree(CORPUS, tmp_path / "corpus"))
+
+
+def fire(folder: Path, login: str) -> None:
+    path = folder / "access.yaml"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(line for line in lines if login not in line), encoding="utf-8")
+
+
+async def test_broken_file_does_not_keep_access_of_fired_user(
+    users: dict[str, UUID], folder: Path, ingest_engine: AsyncEngine, app_engine: AsyncEngine
+) -> None:
+    fire(folder, "irina")
+    (folder / "hr/new.docx").write_bytes(b"broken")
+    (folder / "hr/new.docx.yaml").write_text("title: Новый\naccess: [hr]\n", encoding="utf-8")
+    report = await ingest_folder(ingest_engine, HashEmbedder(), folder)
+
+    assert [problem.source_key for problem in report.problems] == ["hr/new.docx"]
+    assert await visible_sources(app_engine, users["irina"]) == set()
+    assert len(await visible_sources(app_engine, users["director"])) == 8
+
+
+async def test_broken_document_keeps_text_but_gets_new_rights(
+    users: dict[str, UUID], folder: Path, ingest_engine: AsyncEngine, app_engine: AsyncEngine
+) -> None:
+    """Файл .docx испортили и одновременно забрали у финансов."""
+    document = docx.Document()
+    document.add_paragraph("1.1. Лимит 5 000 рублей.")
+    document.save(str(folder / "limits.docx"))
+    card = folder / "limits.docx.yaml"
+    card.write_text("title: Лимиты\naccess: [finance, hr]\n", encoding="utf-8")
+    await ingest_folder(ingest_engine, HashEmbedder(), folder)
+    assert "limits.docx" in await visible_sources(app_engine, users["sergey"])
+
+    (folder / "limits.docx").write_bytes(b"broken")
+    card.write_text("title: Лимиты\naccess: [hr]\n", encoding="utf-8")
+    await ingest_folder(ingest_engine, HashEmbedder(), folder)
+    assert "limits.docx" not in await visible_sources(app_engine, users["sergey"])
+    assert "limits.docx" in await visible_sources(app_engine, users["irina"])
+
+
+async def test_document_with_unreadable_rights_is_hidden(
+    users: dict[str, UUID], folder: Path, ingest_engine: AsyncEngine, app_engine: AsyncEngine
+) -> None:
+    path = folder / "common/security.md"
+    original = path.read_text(encoding="utf-8")
+    path.write_text(original.replace("access:", "acess:"), encoding="utf-8")
+    await ingest_folder(ingest_engine, HashEmbedder(), folder)
+    assert "common/security.md" not in await visible_sources(app_engine, users["director"])
+
+    path.write_text(original, encoding="utf-8")
+    report = await ingest_folder(ingest_engine, HashEmbedder(), folder)
+    assert "common/security.md" in await visible_sources(app_engine, users["olga"])
+    assert report.embedded_chunks == 0  # текст никуда не девался
+
+
+async def test_unknown_group_gives_no_access(
     users: dict[str, UUID], ingest_engine: AsyncEngine, app_engine: AsyncEngine
 ) -> None:
-    broken = replace(read_folder(CORPUS)[0], access=frozenset({"emploees"}))
-    with pytest.raises(DocumentError, match="неизвестные группы"):
-        await sync_documents(ingest_engine, HashEmbedder(), [broken])
+    sources = [
+        replace(s, access=frozenset({"emploees", "hr"}))
+        if s.source_key == "common/security.md"
+        else s
+        for s in read_folder(CORPUS)
+    ]
+    report = await sync_documents(ingest_engine, HashEmbedder(), sources)
 
+    assert "неизвестные группы ['emploees']" in str(report.problems[0])
+    assert "common/security.md" not in await visible_sources(app_engine, users["olga"])
+    assert "common/security.md" in await visible_sources(app_engine, users["irina"])
+
+
+@pytest.mark.parametrize(
+    "content", ["", "users:", "users: {}", "users: [olga]", "users: {olga: hr}", "a: ["]
+)
+async def test_broken_access_file_does_not_disable_everyone(
+    content: str,
+    users: dict[str, UUID],
+    folder: Path,
+    ingest_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+) -> None:
+    (folder / "access.yaml").write_text(content, encoding="utf-8")
+    with pytest.raises(DocumentError, match=r"access\.yaml"):
+        await ingest_folder(ingest_engine, HashEmbedder(), folder)
     assert len(await visible_sources(app_engine, users["director"])) == 8
 
 

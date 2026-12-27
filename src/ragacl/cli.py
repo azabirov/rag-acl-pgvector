@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import typer
-import yaml
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -13,7 +12,7 @@ from ragacl.audit import Entry, read_log
 from ragacl.auth import TokenService
 from ragacl.config import Settings
 from ragacl.embeddings import EmbeddingError, build_embedder, embedding_client
-from ragacl.ingest import read_folder, sync_access, sync_documents
+from ragacl.ingest import ingest_folder
 from ragacl.models import User
 from ragacl.readers import DocumentError
 
@@ -33,21 +32,24 @@ def _engine(settings: Settings) -> AsyncEngine:
 
 
 @app.command()
-def ingest(folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)]) -> None:
+def ingest(
+    folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    keep_going: Annotated[
+        bool, typer.Option(help="Не считать ошибкой, если загрузились не все файлы")
+    ] = False,
+) -> None:
     """Синхронизировать папку: пользователей из access.yaml и документы.
 
-    Документы, которых больше нет в папке, удаляются из базы.
+    Документы, которых больше нет в папке, удаляются из базы. Права обновляются, даже
+    если часть файлов не прочиталась.
     """
 
     async def run() -> None:
         settings = Settings()
-        sources = read_folder(folder)
-        access = yaml.safe_load((folder / "access.yaml").read_text(encoding="utf-8"))
         engine = _engine(settings)
         try:
-            await sync_access(engine, access["users"])
             async with embedding_client(settings) as client:
-                report = await sync_documents(engine, build_embedder(settings, client), sources)
+                report = await ingest_folder(engine, build_embedder(settings, client), folder)
         finally:
             await engine.dispose()
         typer.echo(
@@ -56,6 +58,10 @@ def ingest(folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)]
             f"{report.reused_chunks}, удалено {report.deleted_chunks}. "
             f"Права изменены: {len(report.changed_access)}."
         )
+        for problem in report.problems:
+            typer.secho(f"Исправьте файл {problem}", fg="red", err=True)
+        if report.problems and not keep_going:
+            raise RuntimeError(f"файлов с ошибками: {len(report.problems)}")
 
     _run(run())
 

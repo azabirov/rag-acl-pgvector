@@ -46,7 +46,7 @@ services:
   # Миграции и загрузка документов. У API этих прав нет.
   setup:
     build: .
-    command: sh -c "alembic upgrade head && ragacl ingest corpus"
+    command: sh -c "alembic upgrade head && ragacl ingest --keep-going corpus"
     environment:
       MIGRATION_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/ragacl
       INGEST_DATABASE_URL: postgresql+asyncpg://ragacl_ingest:ragacl_ingest@db:5432/ragacl
