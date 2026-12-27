@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -5,7 +6,7 @@ from uuid import UUID
 
 import docx
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from conftest import CORPUS
@@ -123,6 +124,18 @@ async def test_broken_file_does_not_keep_access_of_fired_user(
     assert [problem.source_key for problem in report.problems] == ["hr/new.docx"]
     assert await visible_sources(app_engine, users["irina"]) == set()
     assert len(await visible_sources(app_engine, users["director"])) == 8
+
+
+async def test_two_imports_at_once_do_not_break_each_other(
+    folder: Path, admin_engine: AsyncEngine, ingest_engine: AsyncEngine
+) -> None:
+    async with admin_engine.begin() as connection:
+        await connection.execute(text("TRUNCATE users, groups, documents CASCADE"))
+    reports = await asyncio.gather(
+        *(ingest_folder(ingest_engine, HashEmbedder(), folder) for _ in range(3))
+    )
+    # Работу делает первая загрузка, остальные видят готовый результат.
+    assert sorted(report.embedded_chunks for report in reports)[:2] == [0, 0]
 
 
 async def test_broken_document_keeps_text_but_gets_new_rights(

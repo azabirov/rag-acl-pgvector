@@ -5,7 +5,8 @@
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing import Any
 from uuid import UUID
 
 import yaml
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from ragacl.chunking import split_document
@@ -153,9 +154,23 @@ def _read_text(path: Path) -> str:
 
 async def ingest_folder(engine: AsyncEngine, embedder: Embedder, folder: Path) -> SyncReport:
     """Сначала сотрудники, потом документы: сбой в файлах не должен помешать отзыву прав."""
-    await sync_access(engine, read_users(folder))
-    documents, problems = scan_folder(folder)
-    return await sync_documents(engine, embedder, documents, problems)
+    # Файлы читаются уже внутри очереди, иначе опоздавшая загрузка вернула бы старые права.
+    # Очереди разные: отключение сотрудника не ждёт, пока другая загрузка считает векторы.
+    async with _one_at_a_time(engine, "users"):
+        await sync_access(engine, read_users(folder))
+    async with _one_at_a_time(engine, "documents"):
+        documents, problems = scan_folder(folder)
+        return await sync_documents(engine, embedder, documents, problems)
+
+
+@asynccontextmanager
+async def _one_at_a_time(engine: AsyncEngine, name: str) -> AsyncIterator[None]:
+    """Блокировку держит отдельная транзакция: если процесс упадёт, база снимет её сама."""
+    async with engine.begin() as connection:
+        await connection.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:name))"), {"name": f"ragacl:{name}"}
+        )
+        yield
 
 
 async def sync_access(engine: AsyncEngine, users: dict[str, list[str]]) -> None:
