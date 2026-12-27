@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -64,3 +64,13 @@ async def read_log(
     async with engine.connect() as connection:
         rows = await connection.execute(READ, {"login": login, "source": source, "limit": limit})
         return [Entry(**row) for row in rows.mappings()]
+
+
+async def purge(engine: AsyncEngine, older_than: timedelta) -> int:
+    """Удаляет старые записи и возвращает их число. Нужны права администратора базы."""
+    async with engine.begin() as connection:
+        result = await connection.execute(
+            text("DELETE FROM access_log WHERE created_at < now() - CAST(:age AS interval)"),
+            {"age": older_than},
+        )
+        return result.rowcount

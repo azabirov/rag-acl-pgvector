@@ -8,7 +8,7 @@ import typer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-from ragacl.audit import Entry, read_log
+from ragacl.audit import Entry, purge, read_log
 from ragacl.auth import TokenService
 from ragacl.config import Settings
 from ragacl.embeddings import EmbeddingError, build_embedder, embedding_client
@@ -106,6 +106,23 @@ def audit(
             await engine.dispose()
         for entry in entries:
             typer.echo(format_entry(entry))
+
+    _run(run())
+
+
+@app.command()
+def audit_purge(
+    days: Annotated[int, typer.Option(min=1, help="Сколько последних дней оставить")],
+) -> None:
+    """Удалить из журнала старые записи. Вернуть их нельзя."""
+
+    async def run() -> None:
+        engine = create_async_engine(Settings().require("migration_database_url"))
+        try:
+            deleted = await purge(engine, timedelta(days=days))
+        finally:
+            await engine.dispose()
+        typer.echo(f"Удалено записей: {deleted}")
 
     _run(run())
 

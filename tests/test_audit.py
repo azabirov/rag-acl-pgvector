@@ -1,6 +1,6 @@
 """Журналу можно верить, только если API не способен его прочитать, исправить или подделать."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ragacl.audit import Entry, read_log
+from ragacl.audit import Entry, purge, read_log
 from ragacl.cli import format_entry
 from ragacl.db import user_connection
 
@@ -82,6 +82,24 @@ async def test_log_can_be_filtered_by_user_and_document(
     assert await found(source="a.md") == [("irina", ["a.md"]), ("olga", ["a.md"])]
     assert await found(login="irina", source="a.md") == [("irina", ["a.md"])]
     assert await found(login="nobody") == []
+
+
+async def test_purge_removes_only_old_entries(
+    users: dict[str, UUID], admin_engine: AsyncEngine
+) -> None:
+    async with admin_engine.begin() as connection:
+        await connection.execute(text("TRUNCATE access_log"))
+        for days in (0, 29, 31, 400):
+            await connection.execute(
+                text(
+                    "INSERT INTO access_log (created_at, user_id, action, question, sources)"
+                    " VALUES (now() - make_interval(days => :days), :user, 'ask', :question, '{}')"
+                ),
+                {"days": days, "user": users["olga"], "question": f"{days} дней назад"},
+            )
+
+    assert await purge(admin_engine, timedelta(days=30)) == 2
+    assert [e.question for e in await read_log(admin_engine)] == ["29 дней назад", "0 дней назад"]
 
 
 def test_question_cannot_control_the_terminal() -> None:
